@@ -1,6 +1,0 @@
-{
-  "name": "Simulador de Derivada y Recta Tangente",
-  "description": "Simulador interactivo de cálculo diferencial para explorar la relación geométrica entre una función, su recta tangente y el signo de su función derivada.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
