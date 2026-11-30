@@ -1,0 +1,6 @@
+{
+  "name": "Simulador de Derivadas y Recta Tangente",
+  "description": "Simulador educativo interactivo para explorar gráficamente la relación entre f(x), f'(x) y la recta tangente, con preguntas de autoevaluación Verdadero o Falso.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1821 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Derivadas y Recta Tangente</title>
+  <meta name="description" content="Simulador educativo interactivo para explorar gráficamente la relación entre una función f(x), su recta tangente y su función derivada f'(x), con autoevaluación de Verdadero o Falso." />
+  <meta property="og:title" content="Simulador de Derivadas y Recta Tangente" />
+  <meta property="og:description" content="Exploración gráfica sincronizada de f(x) y f'(x) con autoevaluación interactiva." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent-blue: #1d4ed8;
+      --accent-blue-soft: #eff6ff;
+      --accent-teal: #0f766e;
+
+      --state-pos-bg: #ecfdf5;
+      --state-pos-border: #a7f3d0;
+      --state-pos-text: #065f46;
+      --state-pos-stroke: #059669;
+
+      --state-zero-bg: #fffbeb;
+      --state-zero-border: #fde68a;
+      --state-zero-text: #92400e;
+      --state-zero-stroke: #d97706;
+
+      --state-neg-bg: #fef2f2;
+      --state-neg-border: #fecaca;
+      --state-neg-text: #991b1b;
+      --state-neg-stroke: #dc2626;
+
+      --state-undef-bg: #f1f5f9;
+      --state-undef-border: #cbd5e1;
+      --state-undef-text: #334155;
+      --state-undef-stroke: #64748b;
+
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-math: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Encabezado superior limpio y académico */
+    .topbar {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 14px 24px;
+    }
+
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px 24px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0 0;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .selector-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .selector-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .function-select {
+      appearance: none;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 9px 36px 9px 12px;
+      font-family: var(--font-sans);
+      font-size: 0.925rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      min-height: 40px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .function-select:hover {
+      border-color: var(--accent-blue);
+    }
+
+    .function-select:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    /* Estructura principal de dos columnas */
+    .workspace {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Columna izquierda: Gráficos sincronizados */
+    .graphs-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .graph-card {
+      padding: 16px 18px 14px;
+    }
+
+    .graph-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-bottom: 10px;
+    }
+
+    .graph-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .graph-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .math-expr {
+      font-family: var(--font-math);
+      font-style: italic;
+      font-size: 1.05rem;
+      color: var(--text-primary);
+    }
+
+    .graph-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .legend-swatch.dashed {
+      background: repeating-linear-gradient(
+        to right,
+        currentColor 0 5px,
+        transparent 5px 8px
+      );
+      height: 2px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 280px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background-color: #ffffff;
+      border: 1px solid var(--border-hairline);
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .graph-hint {
+      margin: 8px 0 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Columna derecha: Controles + Autoevaluación */
+    .side-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .controls-panel {
+      padding: 18px 20px;
+    }
+
+    .section-heading {
+      margin: 0 0 12px 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .formula-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 12px;
+      background-color: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      font-size: 0.875rem;
+    }
+
+    .formula-item-label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .domain-note {
+      grid-column: 1 / -1;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 8px;
+      margin-top: 2px;
+    }
+
+    /* Deslizador x */
+    .slider-block {
+      margin-bottom: 16px;
+    }
+
+    .slider-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .slider-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .stepper-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-step {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border-radius: 6px;
+      min-width: 36px;
+      height: 32px;
+      padding: 0 8px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .btn-step:hover {
+      background-color: var(--bg-subtle);
+      border-color: var(--accent-blue);
+    }
+
+    .btn-step:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    .range-input {
+      width: 100%;
+      height: 8px;
+      appearance: none;
+      background: var(--border-hairline);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .range-input::-webkit-slider-thumb {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      cursor: grab;
+      transition: transform 140ms ease;
+    }
+
+    .range-input::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+
+    .range-input::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      cursor: grab;
+    }
+
+    .range-input:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 4px;
+    }
+
+    .range-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Lecturas numéricas */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .readout-box {
+      padding: 10px 12px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-canvas);
+    }
+
+    .readout-name {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .readout-value {
+      display: block;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Indicador visual con código de colores + texto explícito */
+    .behavior-indicator {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    .behavior-symbol {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      background-color: rgba(255, 255, 255, 0.75);
+    }
+
+    .behavior-text-wrap {
+      min-width: 0;
+    }
+
+    .behavior-title {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .behavior-desc {
+      margin: 2px 0 0 0;
+      font-size: 0.8125rem;
+      opacity: 0.92;
+    }
+
+    .behavior-indicator.is-pos {
+      background-color: var(--state-pos-bg);
+      border-color: var(--state-pos-border);
+      color: var(--state-pos-text);
+    }
+
+    .behavior-indicator.is-zero {
+      background-color: var(--state-zero-bg);
+      border-color: var(--state-zero-border);
+      color: var(--state-zero-text);
+    }
+
+    .behavior-indicator.is-neg {
+      background-color: var(--state-neg-bg);
+      border-color: var(--state-neg-border);
+      color: var(--state-neg-text);
+    }
+
+    .behavior-indicator.is-undef {
+      background-color: var(--state-undef-bg);
+      border-color: var(--state-undef-border);
+      color: var(--state-undef-text);
+    }
+
+    /* Módulo de preguntas Verdadero o Falso */
+    .quiz-panel {
+      padding: 18px 20px;
+    }
+
+    .quiz-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 0.825rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-link {
+      appearance: none;
+      background: none;
+      border: none;
+      padding: 4px 2px;
+      font-family: var(--font-sans);
+      font-size: 0.825rem;
+      font-weight: 600;
+      color: var(--accent-blue);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .btn-link:hover {
+      color: #1e40af;
+    }
+
+    .btn-link:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    .quiz-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .question-item {
+      padding: 14px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-canvas);
+    }
+
+    .question-topic {
+      margin: 0 0 4px 0;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .question-statement {
+      margin: 0 0 12px 0;
+      font-size: 0.92rem;
+      color: var(--text-primary);
+      line-height: 1.48;
+    }
+
+    .tf-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-tf {
+      appearance: none;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .btn-tf:hover {
+      border-color: var(--accent-blue);
+      background-color: var(--accent-blue-soft);
+    }
+
+    .btn-tf:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    .btn-tf.selected-correct {
+      background-color: var(--state-pos-bg);
+      border-color: var(--state-pos-stroke);
+      color: var(--state-pos-text);
+    }
+
+    .btn-tf.selected-wrong {
+      background-color: var(--state-neg-bg);
+      border-color: var(--state-neg-stroke);
+      color: var(--state-neg-text);
+    }
+
+    .btn-tf.reveal-answer {
+      border-color: var(--state-pos-stroke);
+      color: var(--state-pos-text);
+    }
+
+    .feedback-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      border: 1px solid transparent;
+    }
+
+    .feedback-box.is-correct {
+      background-color: var(--state-pos-bg);
+      border-color: var(--state-pos-border);
+      color: var(--state-pos-text);
+    }
+
+    .feedback-box.is-wrong {
+      background-color: var(--state-neg-bg);
+      border-color: var(--state-neg-border);
+      color: var(--state-neg-text);
+    }
+
+    .feedback-header {
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .btn-try-x {
+      display: inline-block;
+      margin-top: 8px;
+      appearance: none;
+      background-color: var(--bg-surface);
+      border: 1px solid currentColor;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: inherit;
+      cursor: pointer;
+      transition: opacity 140ms ease;
+    }
+
+    .btn-try-x:hover {
+      opacity: 0.85;
+    }
+
+    .btn-try-x:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+
+      .canvas-wrap {
+        height: 260px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .topbar {
+        padding: 12px 16px;
+      }
+
+      .readout-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .formula-summary {
+        grid-template-columns: 1fr;
+      }
+
+      .canvas-wrap {
+        height: 230px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1 class="brand-title">Simulador de Derivadas y Recta Tangente</h1>
+        <p class="brand-subtitle">Exploración sincronizada de f(x) y f'(x) con autoevaluación</p>
+      </div>
+      <div class="selector-group">
+        <label class="selector-label" for="fnSelect">Función de estudio:</label>
+        <select id="fnSelect" class="function-select" aria-label="Seleccionar función matemática">
+          <option value="cuadratica">1. Cuadrática: f(x) = 0.5x² − 2x − 1</option>
+          <option value="cubica">2. Cúbica: f(x) = 0.25x³ − 3x</option>
+          <option value="racional">3. Racional: f(x) = 4 / (x − 2)</option>
+          <option value="logaritmica">4. Logarítmica: f(x) = ln(x + 3)</option>
+          <option value="trigonometrica">5. Trigonométrica: f(x) = 2·sen(x)</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Columna izquierda: Dos gráficos cartesianos sincronizados en X -->
+    <section class="graphs-column" aria-label="Gráficos sincronizados">
+      <article class="panel graph-card">
+        <div class="graph-header">
+          <div class="graph-title-row">
+            <h2 class="graph-title">Gráfico 1 · Función original</h2>
+            <span id="exprF" class="math-expr"></span>
+          </div>
+          <div class="graph-legend">
+            <span class="legend-item">
+              <span class="legend-swatch" style="background-color: #1d4ed8;"></span>
+              Curva f(x)
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch dashed" id="legendTangentSwatch" style="color: #059669;"></span>
+              Recta tangente
+            </span>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="wrapF">
+          <canvas id="canvasF" aria-label="Gráfico de la función original y su recta tangente"></canvas>
+        </div>
+        <p class="graph-hint">Hacé clic o arrastrá directamente sobre cualquiera de los dos gráficos para mover el punto x.</p>
+      </article>
+
+      <article class="panel graph-card">
+        <div class="graph-header">
+          <div class="graph-title-row">
+            <h2 class="graph-title">Gráfico 2 · Función derivada</h2>
+            <span id="exprFp" class="math-expr"></span>
+          </div>
+          <div class="graph-legend">
+            <span class="legend-item">
+              <span class="legend-swatch" style="background-color: #0f766e;"></span>
+              Curva f'(x)
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch dashed" style="color: #64748b;"></span>
+              Eje y = 0 (tangente horizontal)
+            </span>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="wrapFp">
+          <canvas id="canvasFp" aria-label="Gráfico de la función derivada"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- Columna derecha: Controles, indicador de comportamiento y preguntas V/F -->
+    <aside class="side-column">
+      <section class="panel controls-panel" aria-label="Controles de exploración">
+        <h2 class="section-heading">Explorador del punto x</h2>
+
+        <div class="formula-summary">
+          <div>
+            <span class="formula-item-label">Función original</span>
+            <span id="summaryF" class="math-expr"></span>
+          </div>
+          <div>
+            <span class="formula-item-label">Función derivada</span>
+            <span id="summaryFp" class="math-expr"></span>
+          </div>
+          <div id="domainNote" class="domain-note"></div>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-top-row">
+            <label class="slider-label" for="xSlider">Posición de x</label>
+            <div class="stepper-group">
+              <button type="button" class="btn-step" id="btnMinus" title="Disminuir x en 0.1">−0.1</button>
+              <button type="button" class="btn-step" id="btnZero" title="Ir a x = 0">x = 0</button>
+              <button type="button" class="btn-step" id="btnPlus" title="Aumentar x en 0.1">+0.1</button>
+            </div>
+          </div>
+          <input
+            id="xSlider"
+            class="range-input"
+            type="range"
+            min="-10"
+            max="10"
+            step="0.1"
+            value="0"
+            aria-label="Deslizador del valor de x"
+          />
+          <div class="range-ticks" aria-hidden="true">
+            <span>−10</span>
+            <span>−5</span>
+            <span>0</span>
+            <span>5</span>
+            <span>10</span>
+          </div>
+        </div>
+
+        <div class="readout-grid" aria-live="polite">
+          <div class="readout-box">
+            <span class="readout-name">Variable x</span>
+            <span id="valX" class="readout-value">0.0</span>
+          </div>
+          <div class="readout-box">
+            <span class="readout-name">Valor f(x)</span>
+            <span id="valF" class="readout-value">−1.00</span>
+          </div>
+          <div class="readout-box">
+            <span class="readout-name">Pendiente f'(x)</span>
+            <span id="valFp" class="readout-value">−2.00</span>
+          </div>
+        </div>
+
+        <div id="behaviorBox" class="behavior-indicator is-neg" role="status" aria-live="polite">
+          <span id="behaviorSymbol" class="behavior-symbol" aria-hidden="true">↘</span>
+          <div class="behavior-text-wrap">
+            <p id="behaviorTitle" class="behavior-title">Función decreciente (f'(x) &lt; 0)</p>
+            <p id="behaviorDesc" class="behavior-desc">La recta tangente tiene pendiente negativa e inclina hacia abajo.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel quiz-panel" aria-label="Autoevaluación Verdadero o Falso">
+        <h2 class="section-heading">Autoevaluación: Verdadero o Falso</h2>
+        <div class="quiz-meta">
+          <span id="quizScoreText">Respondidas: 0 / 4 · Aciertos: 0</span>
+          <button type="button" id="btnResetQuiz" class="btn-link">Reiniciar respuestas</button>
+        </div>
+        <div id="quizList" class="quiz-list"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Tolerancia numérica para detectar f'(x) ≈ 0 con paso de deslizador 0.1
+      var ZERO_TOLERANCE = 0.06;
+      var X_MIN = -10;
+      var X_MAX = 10;
+
+      // Banco de 5 funciones con su expresión, derivada exacta, dominio, rangos y preguntas
+      var FUNCTIONS = {
+        cuadratica: {
+          id: "cuadratica",
+          exprF: "f(x) = 0.5x² − 2x − 1",
+          exprFp: "f'(x) = x − 2",
+          domainText: "Dominio: todos los reales (ℝ). Vértice en x = 2.",
+          yRangeF: [-5, 11],
+          yRangeFp: [-11, 11],
+          asymptoteX: null,
+          domainMin: -Infinity,
+          initialX: 0,
+          f: function (x) {
+            return 0.5 * x * x - 2 * x - 1;
+          },
+          fp: function (x) {
+            return x - 2;
+          },
+          isDefined: function () {
+            return true;
+          },
+          questions: [
+            {
+              topic: "Pertenencia de puntos",
+              statement: "El punto (4, −1) pertenece a la gráfica de la función f(x).",
+              answer: true,
+              testX: 4,
+              explanation: "Al evaluar f(4) = 0.5·(4)² − 2·(4) − 1 = 8 − 8 − 1 = −1, el punto (4, −1) coincide con la parábola. Mové el deslizador a x = 4 para comprobarlo."
+            },
+            {
+              topic: "Signo de la derivada",
+              statement: "En x = −1, la derivada es positiva (f'(−1) > 0) y la recta tangente sube hacia la derecha.",
+              answer: false,
+              testX: -1,
+              explanation: "En x = −1 resulta f'(−1) = −1 − 2 = −3 < 0. Como la pendiente es negativa, la función decrece y la tangente desciende. Verificalo deslizando hasta x = −1."
+            },
+            {
+              topic: "Ceros de la derivada",
+              statement: "La recta tangente es completamente horizontal únicamente en x = 2.",
+              answer: true,
+              testX: 2,
+              explanation: "La tangente es horizontal cuando f'(x) = 0. Resolviendo x − 2 = 0 se obtiene x = 2, el vértice (2, −3). Llevá el deslizador a x = 2 para ver la pendiente 0."
+            },
+            {
+              topic: "Pertenencia en la derivada",
+              statement: "El punto (5, 3) pertenece a la gráfica de la función derivada f'(x).",
+              answer: true,
+              testX: 5,
+              explanation: "Como f'(x) = x − 2, se cumple que f'(5) = 5 − 2 = 3. Esto indica que en x = 5 la recta tangente a la parábola tiene pendiente 3. Comprobalo en x = 5."
+            }
+          ]
+        },
+
+        cubica: {
+          id: "cubica",
+          exprF: "f(x) = 0.25x³ − 3x",
+          exprFp: "f'(x) = 0.75x² − 3",
+          domainText: "Dominio: todos los reales (ℝ). Extremos locales en x = −2 y x = 2.",
+          yRangeF: [-8, 8],
+          yRangeFp: [-5, 11],
+          asymptoteX: null,
+          domainMin: -Infinity,
+          initialX: -2,
+          f: function (x) {
+            return 0.25 * x * x * x - 3 * x;
+          },
+          fp: function (x) {
+            return 0.75 * x * x - 3;
+          },
+          isDefined: function () {
+            return true;
+          },
+          questions: [
+            {
+              topic: "Ceros de la derivada",
+              statement: "La derivada se anula (f'(x) = 0) tanto en x = −2 como en x = 2.",
+              answer: true,
+              testX: 2,
+              explanation: "Al resolver 0.75x² − 3 = 0 se obtiene x² = 4, por lo que f'(−2) = 0 (máximo local) y f'(2) = 0 (mínimo local). Mové el deslizador entre x = −2 y x = 2 para verlo."
+            },
+            {
+              topic: "Signo de la derivada",
+              statement: "En x = 0, la función es creciente porque la derivada f'(0) es positiva.",
+              answer: false,
+              testX: 0,
+              explanation: "En x = 0, la derivada vale f'(0) = 0.75·(0)² − 3 = −3 < 0. Entre −2 y 2 la curva cúbica desciende. Situá el deslizador en x = 0 para ver el indicador en rojo."
+            },
+            {
+              topic: "Pertenencia de puntos",
+              statement: "El punto (2, 4) pertenece a la gráfica de la función original f(x).",
+              answer: false,
+              testX: 2,
+              explanation: "Calculando f(2) = 0.25·(2)³ − 3·(2) = 2 − 6 = −4. El punto sobre la curva es (2, −4), mientras que 4 es la altura en x = −2. Comprobalo ubicando x = 2."
+            },
+            {
+              topic: "Signo de la derivada",
+              statement: "En x = 4, la recta tangente tiene pendiente positiva igual a 9.",
+              answer: true,
+              testX: 4,
+              explanation: "Evaluando f'(4) = 0.75·(4)² − 3 = 12 − 3 = 9 > 0. En x = 4 la curva crece con gran inclinación. Mové el deslizador a x = 4 para observar la tangente."
+            }
+          ]
+        },
+
+        racional: {
+          id: "racional",
+          exprF: "f(x) = 4 / (x − 2)",
+          exprFp: "f'(x) = −4 / (x − 2)²",
+          domainText: "Dominio: x ≠ 2. Asíntota vertical en x = 2.",
+          yRangeF: [-8, 8],
+          yRangeFp: [-8, 3],
+          asymptoteX: 2,
+          domainMin: -Infinity,
+          initialX: 0,
+          f: function (x) {
+            if (Math.abs(x - 2) < 1e-6) return NaN;
+            return 4 / (x - 2);
+          },
+          fp: function (x) {
+            if (Math.abs(x - 2) < 1e-6) return NaN;
+            var d = x - 2;
+            return -4 / (d * d);
+          },
+          isDefined: function (x) {
+            return Math.abs(x - 2) >= 1e-4;
+          },
+          questions: [
+            {
+              topic: "Pertenencia de puntos y dominio",
+              statement: "El punto (2, 0) pertenece a la gráfica de la función f(x).",
+              answer: false,
+              testX: 2,
+              explanation: "En x = 2 el denominador se anula (x − 2 = 0), por lo que existe una asíntota vertical y f(2) no está definida. Mové el deslizador a x = 2 para ver el estado gris."
+            },
+            {
+              topic: "Signo de la derivada",
+              statement: "En x = 4, tanto f(4) como su derivada f'(4) son positivas.",
+              answer: false,
+              testX: 4,
+              explanation: "Aunque f(4) = 4/(4−2) = 2 > 0, la derivada es f'(4) = −4/(4−2)² = −1 < 0. Como (x−2)² siempre es positivo, f'(x) es negativa en todo su dominio. Probalo en x = 4."
+            },
+            {
+              topic: "Pertenencia de puntos",
+              statement: "El punto (0, −2) pertenece a f(x) y allí la pendiente de la recta tangente vale −1.",
+              answer: true,
+              testX: 0,
+              explanation: "Evaluando en x = 0: f(0) = 4/(−2) = −2 y f'(0) = −4/(−2)² = −1. Ambas igualdades se cumplen. Deslizá hasta x = 0 para comprobarlo en los dos gráficos."
+            },
+            {
+              topic: "Ceros de la derivada",
+              statement: "Existe al menos un valor de x donde la derivada de esta función vale exactamente 0.",
+              answer: false,
+              testX: 8,
+              explanation: "La fracción −4/(x−2)² nunca puede ser cero porque su numerador es −4 ≠ 0. Aunque se acerca a 0 para |x| grande, jamás toca el eje X. Explorá x = 8 o x = −8."
+            }
+          ]
+        },
+
+        logaritmica: {
+          id: "logaritmica",
+          exprF: "f(x) = ln(x + 3)",
+          exprFp: "f'(x) = 1 / (x + 3)",
+          domainText: "Dominio: x > −3. Asíntota vertical en x = −3.",
+          yRangeF: [-4, 4],
+          yRangeFp: [-1, 5],
+          asymptoteX: -3,
+          domainMin: -3,
+          initialX: -2,
+          f: function (x) {
+            if (x <= -3 + 1e-6) return NaN;
+            return Math.log(x + 3);
+          },
+          fp: function (x) {
+            if (x <= -3 + 1e-6) return NaN;
+            return 1 / (x + 3);
+          },
+          isDefined: function (x) {
+            return x > -3 + 1e-4;
+          },
+          questions: [
+            {
+              topic: "Pertenencia de puntos",
+              statement: "El punto (−2, 0) pertenece a la gráfica de f(x) = ln(x + 3).",
+              answer: true,
+              testX: -2,
+              explanation: "Al sustituir x = −2 se obtiene f(−2) = ln(−2 + 3) = ln(1) = 0. La curva corta al eje X en (−2, 0) con pendiente f'(−2) = 1. Mové el deslizador a x = −2."
+            },
+            {
+              topic: "Pertenencia y dominio",
+              statement: "En x = −4, la función f(x) está definida y toma un valor negativo.",
+              answer: false,
+              testX: -4,
+              explanation: "El argumento del logaritmo debe ser estrictamente positivo (x + 3 > 0, es decir x > −3). Para x = −4 ni f(x) ni f'(x) existen en ℝ. Deslizá a x = −4 para verlo en gris."
+            },
+            {
+              topic: "Signo de la derivada",
+              statement: "Para todo valor x > −3 en su dominio, la derivada f'(x) es siempre positiva.",
+              answer: true,
+              testX: 1,
+              explanation: "Si x > −3 entonces x + 3 > 0, por lo cual f'(x) = 1/(x + 3) siempre es positivo. Eso garantiza que ln(x + 3) crece en todo su dominio. Verificalo recorriendo x > −3."
+            },
+            {
+              topic: "Ceros de la derivada",
+              statement: "En x = 7 la pendiente vale f'(7) = 0.1, y la derivada nunca llega a valer 0.",
+              answer: true,
+              testX: 7,
+              explanation: "f'(7) = 1/(7 + 3) = 1/10 = 0.1. Aunque al aumentar x la pendiente se vuelve cada vez más pequeña, 1/(x + 3) nunca se anula. Posicioná el deslizador en x = 7."
+            }
+          ]
+        },
+
+        trigonometrica: {
+          id: "trigonometrica",
+          exprF: "f(x) = 2·sen(x)",
+          exprFp: "f'(x) = 2·cos(x)",
+          domainText: "Dominio: todos los reales (ℝ). x medido en radianes.",
+          yRangeF: [-3.5, 3.5],
+          yRangeFp: [-3.5, 3.5],
+          asymptoteX: null,
+          domainMin: -Infinity,
+          initialX: 0,
+          f: function (x) {
+            return 2 * Math.sin(x);
+          },
+          fp: function (x) {
+            return 2 * Math.cos(x);
+          },
+          isDefined: function () {
+            return true;
+          },
+          questions: [
+            {
+              topic: "Pertenencia de puntos",
+              statement: "El punto (0, 0) pertenece a f(x) y en ese punto la pendiente de la tangente vale 2.",
+              answer: true,
+              testX: 0,
+              explanation: "En x = 0 rad se cumple f(0) = 2·sen(0) = 0 y f'(0) = 2·cos(0) = 2. La onda cruza el origen subiendo con pendiente 2. Mové el deslizador a x = 0 para comprobarlo."
+            },
+            {
+              topic: "Signo de la derivada",
+              statement: "En x = 3 radianes, la función es creciente porque f'(3) > 0.",
+              answer: false,
+              testX: 3,
+              explanation: "Como 3 rad está muy cerca de π ≈ 3.14, cos(3) ≈ −0.99 y f'(3) ≈ −1.98 < 0. La curva desciende hacia el eje horizontal. Situá el deslizador en x = 3 para confirmarlo."
+            },
+            {
+              topic: "Ceros de la derivada",
+              statement: "La derivada f'(x) = 2·cos(x) nunca vale 0 dentro del intervalo [−10, 10].",
+              answer: false,
+              testX: 1.6,
+              explanation: "f'(x) = 2·cos(x) se anula en cada cresta y valle (±π/2 ≈ ±1.57, ±3π/2 ≈ ±4.71, ±5π/2 ≈ ±7.85). Deslizá hasta x = 1.6 o x = 4.7 para ver la tangente casi horizontal."
+            },
+            {
+              topic: "Signo de la derivada",
+              statement: "En x = 6 radianes, la recta tangente tiene pendiente positiva.",
+              answer: true,
+              testX: 6,
+              explanation: "6 rad está justo antes de 2π ≈ 6.28, donde cos(6) ≈ 0.96 > 0 y f'(6) ≈ 1.92 > 0. La función vuelve a crecer en esa zona. Mové el deslizador a x = 6 para verlo en verde."
+            }
+          ]
+        }
+      };
+
+      // Estado de la aplicación
+      var state = {
+        fnId: "cuadratica",
+        x: 0,
+        answers: {} // { fnId: { qIndex: boolean } }
+      };
+
+      // Referencias DOM
+      var fnSelect = document.getElementById("fnSelect");
+      var exprFEl = document.getElementById("exprF");
+      var exprFpEl = document.getElementById("exprFp");
+      var summaryFEl = document.getElementById("summaryF");
+      var summaryFpEl = document.getElementById("summaryFp");
+      var domainNoteEl = document.getElementById("domainNote");
+      var legendTangentSwatch = document.getElementById("legendTangentSwatch");
+
+      var xSlider = document.getElementById("xSlider");
+      var btnMinus = document.getElementById("btnMinus");
+      var btnZero = document.getElementById("btnZero");
+      var btnPlus = document.getElementById("btnPlus");
+
+      var valXEl = document.getElementById("valX");
+      var valFEl = document.getElementById("valF");
+      var valFpEl = document.getElementById("valFp");
+
+      var behaviorBox = document.getElementById("behaviorBox");
+      var behaviorSymbol = document.getElementById("behaviorSymbol");
+      var behaviorTitle = document.getElementById("behaviorTitle");
+      var behaviorDesc = document.getElementById("behaviorDesc");
+
+      var quizScoreText = document.getElementById("quizScoreText");
+      var btnResetQuiz = document.getElementById("btnResetQuiz");
+      var quizListEl = document.getElementById("quizList");
+
+      var wrapF = document.getElementById("wrapF");
+      var wrapFp = document.getElementById("wrapFp");
+      var canvasF = document.getElementById("canvasF");
+      var canvasFp = document.getElementById("canvasFp");
+
+      function round1(val) {
+        return Math.round(val * 10) / 10;
+      }
+
+      function clampX(val) {
+        return Math.max(X_MIN, Math.min(X_MAX, round1(val)));
+      }
+
+      function formatNum(val, decimals) {
+        if (!Number.isFinite(val)) return "No definida";
+        var fixed = val.toFixed(decimals);
+        // Evitar "-0.00" o "-0.0"
+        if (Math.abs(parseFloat(fixed)) === 0) {
+          fixed = (0).toFixed(decimals);
+        }
+        return fixed.replace("-", "−");
+      }
+
+      function getCurrentFn() {
+        return FUNCTIONS[state.fnId];
+      }
+
+      // Clasificación del comportamiento según f'(x)
+      function getBehaviorState(fn, x) {
+        if (!fn.isDefined(x)) {
+          return {
+            code: "undef",
+            cssClass: "is-undef",
+            stroke: "#64748b",
+            symbol: "⊘",
+            title: "No definida / fuera de dominio",
+            desc: fn.asymptoteX === 2
+              ? "En x = 2 hay una asíntota vertical; la función y su derivada no existen aquí."
+              : "Para x ≤ −3 el argumento del logaritmo no es positivo."
+          };
+        }
+        var slope = fn.fp(x);
+        if (Math.abs(slope) <= ZERO_TOLERANCE) {
+          return {
+            code: "zero",
+            cssClass: "is-zero",
+            stroke: "#d97706",
+            symbol: "→",
+            title: "Punto estacionario (f'(x) ≈ 0)",
+            desc: "La recta tangente es horizontal (posible máximo, mínimo o punto de inflexión)."
+          };
+        }
+        if (slope > 0) {
+          return {
+            code: "pos",
+            cssClass: "is-pos",
+            stroke: "#059669",
+            symbol: "↗",
+            title: "Función creciente (f'(x) > 0)",
+            desc: "La pendiente es positiva: a medida que x aumenta, f(x) sube."
+          };
+        }
+        return {
+          code: "neg",
+          cssClass: "is-neg",
+          stroke: "#dc2626",
+          symbol: "↘",
+          title: "Función decreciente (f'(x) < 0)",
+          desc: "La pendiente es negativa: a medida que x aumenta, f(x) baja."
+        };
+      }
+
+      function traceRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      // Dibujo genérico de un plano cartesiano en Canvas con alta resolución (DPR)
+      function drawGraph(canvas, options) {
+        var rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var w = rect.width;
+        var h = rect.height;
+
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+
+        var ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        var padL = 44;
+        var padR = 16;
+        var padT = 16;
+        var padB = 28;
+        var plotW = w - padL - padR;
+        var plotH = h - padT - padB;
+
+        var xMin = X_MIN;
+        var xMax = X_MAX;
+        var yMin = options.yRange[0];
+        var yMax = options.yRange[1];
+
+        function toPxX(x) {
+          return padL + ((x - xMin) / (xMax - xMin)) * plotW;
+        }
+
+        function toPxY(y) {
+          return padT + ((yMax - y) / (yMax - yMin)) * plotH;
+        }
+
+        // Fondo de región fuera de dominio (para logaritmo x <= -3)
+        if (Number.isFinite(options.domainMin) && options.domainMin > xMin) {
+          var domX = toPxX(options.domainMin);
+          ctx.fillStyle = "rgba(148, 163, 184, 0.14)";
+          ctx.fillRect(padL, padT, domX - padL, plotH);
+
+          // Trama diagonal sutil
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(padL, padT, domX - padL, plotH);
+          ctx.clip();
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+          ctx.lineWidth = 1;
+          for (var sx = padL - plotH; sx < domX; sx += 12) {
+            ctx.beginPath();
+            ctx.moveTo(sx, padT + plotH);
+            ctx.lineTo(sx + plotH, padT);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Cuadrícula
+        var ySpan = yMax - yMin;
+        var yStep = ySpan <= 8 ? 1 : (ySpan <= 18 ? 2 : 4);
+
+        ctx.lineWidth = 1;
+        for (var gx = Math.ceil(xMin); gx <= xMax; gx += 1) {
+          var px = toPxX(gx);
+          ctx.strokeStyle = gx % 2 === 0 ? "#e2e8f0" : "#f1f5f9";
+          ctx.beginPath();
+          ctx.moveTo(px, padT);
+          ctx.lineTo(px, padT + plotH);
+          ctx.stroke();
+        }
+
+        var yStart = Math.ceil(yMin / yStep) * yStep;
+        for (var gy = yStart; gy <= yMax; gy += yStep) {
+          var py = toPxY(gy);
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.beginPath();
+          ctx.moveTo(padL, py);
+          ctx.lineTo(padL + plotW, py);
+          ctx.stroke();
+        }
+
+        // Ejes cartesianos X e Y
+        var axisX = toPxX(0);
+        var axisY = toPxY(0);
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 1.4;
+
+        if (axisY >= padT && axisY <= padT + plotH) {
+          ctx.beginPath();
+          ctx.moveTo(padL, axisY);
+          ctx.lineTo(padL + plotW, axisY);
+          ctx.stroke();
+        }
+        if (axisX >= padL && axisX <= padL + plotW) {
+          ctx.beginPath();
+          ctx.moveTo(axisX, padT);
+          ctx.lineTo(axisX, padT + plotH);
+          ctx.stroke();
+        }
+
+        // Etiquetas numéricas de ejes
+        ctx.fillStyle = "#64748b";
+        ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (var lx = -10; lx <= 10; lx += 2) {
+          var lpx = toPxX(lx);
+          ctx.fillText(lx < 0 ? "−" + Math.abs(lx) : String(lx), lpx, padT + plotH + 6);
+        }
+
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        for (var ly = yStart; ly <= yMax; ly += yStep) {
+          var lpy = toPxY(ly);
+          if (lpy >= padT + 4 && lpy <= padT + plotH - 4) {
+            ctx.fillText(ly < 0 ? "−" + Math.abs(ly) : String(ly), padL - 7, lpy);
+          }
+        }
+
+        // Región recortada para curvas, asíntotas y tangente
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padL, padT, plotW, plotH);
+        ctx.clip();
+
+        // Asíntota vertical si existe
+        if (options.asymptoteX !== null && options.asymptoteX >= xMin && options.asymptoteX <= xMax) {
+          var ax = toPxX(options.asymptoteX);
+          ctx.save();
+          ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(ax, padT);
+          ctx.lineTo(ax, padT + plotH);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = "#475569";
+          ctx.font = "600 11px " + getComputedStyle(document.body).fontFamily;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          var asymLabel = options.domainMin > -Infinity
+            ? "Borde x = " + (options.asymptoteX < 0 ? "−" + Math.abs(options.asymptoteX) : options.asymptoteX)
+            : "Asíntota x = " + options.asymptoteX;
+          ctx.fillText(asymLabel, ax + 6, padT + 6);
+        }
+
+        // Línea vertical guía sincronizada en el x actual
+        var curPxX = toPxX(options.currentX);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "rgba(100, 116, 139, 0.55)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(curPxX, padT);
+        ctx.lineTo(curPxX, padT + plotH);
+        ctx.stroke();
+        ctx.restore();
+
+        // Trazado de la curva principal con manejo de discontinuidades
+        ctx.strokeStyle = options.curveColor;
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+
+        var samples = 800;
+        var started = false;
+        var prevX = null;
+        var prevY = null;
+
+        for (var i = 0; i <= samples; i++) {
+          var sx = xMin + (i / samples) * (xMax - xMin);
+          var sy = options.evalFn(sx);
+
+          var valid = Number.isFinite(sy) && Math.abs(sy) < 500;
+          if (valid && options.asymptoteX !== null && prevX !== null) {
+            if ((prevX - options.asymptoteX) * (sx - options.asymptoteX) <= 0) {
+              valid = false;
+            }
+          }
+          if (valid && prevY !== null && Math.abs(sy - prevY) > ySpan * 1.4) {
+            started = false;
+          }
+
+          if (!valid) {
+            started = false;
+            prevX = sx;
+            prevY = null;
+            continue;
+          }
+
+          var cpx = toPxX(sx);
+          var cpy = toPxY(sy);
+
+          if (!started) {
+            ctx.moveTo(cpx, cpy);
+            started = true;
+          } else {
+            ctx.lineTo(cpx, cpy);
+          }
+          prevX = sx;
+          prevY = sy;
+        }
+        ctx.stroke();
+
+        // Recta tangente (solo en Gráfico 1 si el punto está definido)
+        var curY = options.evalFn(options.currentX);
+        var curDefined = options.isDefined && Number.isFinite(curY);
+
+        if (options.drawTangent && curDefined && Number.isFinite(options.slope)) {
+          var ptPxY = toPxY(curY);
+          var scaleX = plotW / (xMax - xMin);
+          var scaleY = plotH / (yMax - yMin);
+
+          // Vector dirección en píxeles de la recta tangente
+          var vx = scaleX;
+          var vy = -options.slope * scaleY;
+          var vLen = Math.hypot(vx, vy) || 1;
+          var ux = vx / vLen;
+          var uy = vy / vLen;
+          var segLen = 96;
+
+          ctx.save();
+          ctx.strokeStyle = options.pointColor;
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([7, 4]);
+          ctx.beginPath();
+          ctx.moveTo(curPxX - ux * segLen, ptPxY - uy * segLen);
+          ctx.lineTo(curPxX + ux * segLen, ptPxY + uy * segLen);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Proyección horizontal al eje Y en el Gráfico 2 para reforzar lectura de f'(x)
+        if (!options.drawTangent && curDefined && axisX >= padL && axisX <= padL + plotW) {
+          var pY = toPxY(curY);
+          if (pY >= padT && pY <= padT + plotH) {
+            ctx.save();
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = options.pointColor;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(axisX, pY);
+            ctx.lineTo(curPxX, pY);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Punto móvil o indicador de fuera de rango vertical
+        if (curDefined) {
+          var dotY = toPxY(curY);
+          if (dotY >= padT - 4 && dotY <= padT + plotH + 4) {
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(curPxX, dotY, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = options.pointColor;
+            ctx.beginPath();
+            ctx.arc(curPxX, dotY, 4.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Etiqueta flotante con pendiente o coordenada dentro del área visible
+            var tagText = options.drawTangent
+              ? "m = " + formatNum(options.slope, 2)
+              : "f'(x) = " + formatNum(curY, 2);
+
+            ctx.font = "600 11.5px " + getComputedStyle(document.body).fontFamily;
+            var tw = ctx.measureText(tagText).width + 14;
+            var th = 22;
+            var tx = curPxX + 12;
+            var ty = dotY - 28;
+            if (tx + tw > padL + plotW - 4) tx = curPxX - tw - 12;
+            if (ty < padT + 4) ty = dotY + 12;
+            if (ty + th > padT + plotH - 4) ty = padT + plotH - th - 4;
+
+            ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+            ctx.strokeStyle = options.pointColor;
+            ctx.lineWidth = 1.2;
+            traceRoundedRect(ctx, tx, ty, tw, th, 5);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#0f172a";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(tagText, tx + 7, ty + th / 2 + 0.5);
+          } else {
+            // Indicador cuando el punto existe pero sale por arriba o abajo del recuadro
+            var isAbove = dotY < padT;
+            var badgeY = isAbove ? padT + 14 : padT + plotH - 14;
+            var arrow = isAbove ? "▲" : "▼";
+            var offText = arrow + " " + (options.drawTangent ? "f(x)" : "f'(x)") + " = " + formatNum(curY, 2);
+
+            ctx.font = "600 11px " + getComputedStyle(document.body).fontFamily;
+            var ow = ctx.measureText(offText).width + 12;
+            var ox = Math.min(Math.max(curPxX - ow / 2, padL + 4), padL + plotW - ow - 4);
+
+            ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+            ctx.strokeStyle = options.pointColor;
+            ctx.lineWidth = 1.2;
+            traceRoundedRect(ctx, ox, badgeY - 10, ow, 20, 5);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#0f172a";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(offText, ox + ow / 2, badgeY + 0.5);
+          }
+        } else {
+          // Círculo hueco en el eje X para marcar discontinuidad / no existencia
+          if (axisY >= padT && axisY <= padT + plotH) {
+            ctx.fillStyle = "#ffffff";
+            ctx.strokeStyle = "#64748b";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(curPxX, axisY, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // Actualización completa de UI y ambos gráficos
+      function renderAll() {
+        var fn = getCurrentFn();
+        var x = state.x;
+        var defined = fn.isDefined(x);
+        var y = defined ? fn.f(x) : NaN;
+        var yp = defined ? fn.fp(x) : NaN;
+        var behavior = getBehaviorState(fn, x);
+
+        // Expresiones y notas de dominio
+        exprFEl.textContent = fn.exprF;
+        exprFpEl.textContent = fn.exprFp;
+        summaryFEl.textContent = fn.exprF;
+        summaryFpEl.textContent = fn.exprFp;
+        domainNoteEl.textContent = fn.domainText;
+
+        // Deslizador y lecturas numéricas
+        xSlider.value = String(x);
+        valXEl.textContent = formatNum(x, 1);
+        valFEl.textContent = defined ? formatNum(y, 2) : "No definida";
+        valFpEl.textContent = defined ? formatNum(yp, 2) : "No definida";
+
+        // Indicador de comportamiento con código de color + texto
+        behaviorBox.className = "behavior-indicator " + behavior.cssClass;
+        behaviorSymbol.textContent = behavior.symbol;
+        behaviorTitle.textContent = behavior.title;
+        behaviorDesc.textContent = behavior.desc;
+        legendTangentSwatch.style.color = behavior.stroke;
+
+        // Renderizado de ambos gráficos sincronizados
+        drawGraph(canvasF, {
+          evalFn: fn.f,
+          yRange: fn.yRangeF,
+          asymptoteX: fn.asymptoteX,
+          domainMin: fn.domainMin,
+          currentX: x,
+          isDefined: defined,
+          slope: yp,
+          drawTangent: true,
+          curveColor: "#1d4ed8",
+          pointColor: behavior.stroke
+        });
+
+        drawGraph(canvasFp, {
+          evalFn: fn.fp,
+          yRange: fn.yRangeFp,
+          asymptoteX: fn.asymptoteX,
+          domainMin: fn.domainMin,
+          currentX: x,
+          isDefined: defined,
+          slope: yp,
+          drawTangent: false,
+          curveColor: "#0f766e",
+          pointColor: behavior.stroke
+        });
+      }
+
+      // Renderizado del módulo de preguntas Verdadero o Falso
+      function renderQuiz() {
+        var fn = getCurrentFn();
+        var fnAnswers = state.answers[fn.id] || {};
+        var total = fn.questions.length;
+        var answeredCount = 0;
+        var correctCount = 0;
+
+        quizListEl.innerHTML = "";
+
+        fn.questions.forEach(function (q, idx) {
+          var userAns = fnAnswers[idx];
+          var hasAnswered = typeof userAns === "boolean";
+          var isCorrect = hasAnswered && userAns === q.answer;
+
+          if (hasAnswered) {
+            answeredCount += 1;
+            if (isCorrect) correctCount += 1;
+          }
+
+          var card = document.createElement("div");
+          card.className = "question-item";
+
+          var topic = document.createElement("p");
+          topic.className = "question-topic";
+          topic.textContent = "Pregunta " + (idx + 1) + " · " + q.topic;
+          card.appendChild(topic);
+
+          var stmt = document.createElement("p");
+          stmt.className = "question-statement";
+          stmt.textContent = q.statement;
+          card.appendChild(stmt);
+
+          var actions = document.createElement("div");
+          actions.className = "tf-actions";
+
+          [true, false].forEach(function (choice) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn-tf";
+            btn.textContent = choice ? "Verdadero" : "Falso";
+
+            if (hasAnswered) {
+              if (userAns === choice) {
+                btn.classList.add(isCorrect ? "selected-correct" : "selected-wrong");
+              } else if (q.answer === choice) {
+                btn.classList.add("reveal-answer");
+              }
+            }
+
+            btn.addEventListener("click", function () {
+              if (!state.answers[fn.id]) {
+                state.answers[fn.id] = {};
+              }
+              state.answers[fn.id][idx] = choice;
+              renderQuiz();
+            });
+
+            actions.appendChild(btn);
+          });
+
+          card.appendChild(actions);
+
+          if (hasAnswered) {
+            var fb = document.createElement("div");
+            fb.className = "feedback-box " + (isCorrect ? "is-correct" : "is-wrong");
+
+            var fbHead = document.createElement("span");
+            fbHead.className = "feedback-header";
+            fbHead.textContent = isCorrect
+              ? "¡Correcto! La afirmación es " + (q.answer ? "Verdadera." : "Falsa.")
+              : "Incorrecto. La afirmación es " + (q.answer ? "Verdadera." : "Falsa.");
+            fb.appendChild(fbHead);
+
+            var fbBody = document.createElement("span");
+            fbBody.textContent = q.explanation + " ";
+            fb.appendChild(fbBody);
+
+            var tryBtn = document.createElement("button");
+            tryBtn.type = "button";
+            tryBtn.className = "btn-try-x";
+            var labelX = q.testX < 0 ? "−" + Math.abs(q.testX) : String(q.testX);
+            tryBtn.textContent = "Llevar deslizador a x = " + labelX;
+            tryBtn.addEventListener("click", function () {
+              state.x = clampX(q.testX);
+              renderAll();
+            });
+            fb.appendChild(document.createElement("br"));
+            fb.appendChild(tryBtn);
+
+            card.appendChild(fb);
+          }
+
+          quizListEl.appendChild(card);
+        });
+
+        quizScoreText.textContent =
+          "Respondidas: " + answeredCount + " / " + total + " · Aciertos: " + correctCount;
+      }
+
+      // Interacción directa sobre los gráficos (clic o arrastre para mover x)
+      function attachCanvasScrub(wrapEl) {
+        var dragging = false;
+
+        function updateFromPointer(clientX) {
+          var rect = wrapEl.getBoundingClientRect();
+          var padL = 44;
+          var padR = 16;
+          var plotW = rect.width - padL - padR;
+          if (plotW <= 0) return;
+
+          var rel = (clientX - rect.left - padL) / plotW;
+          var rawX = X_MIN + rel * (X_MAX - X_MIN);
+          state.x = clampX(rawX);
+          renderAll();
+        }
+
+        wrapEl.addEventListener("pointerdown", function (e) {
+          dragging = true;
+          wrapEl.setPointerCapture(e.pointerId);
+          updateFromPointer(e.clientX);
+        });
+
+        wrapEl.addEventListener("pointermove", function (e) {
+          if (!dragging) return;
+          updateFromPointer(e.clientX);
+        });
+
+        function stopDrag(e) {
+          if (!dragging) return;
+          dragging = false;
+          if (wrapEl.hasPointerCapture(e.pointerId)) {
+            wrapEl.releasePointerCapture(e.pointerId);
+          }
+        }
+
+        wrapEl.addEventListener("pointerup", stopDrag);
+        wrapEl.addEventListener("pointercancel", stopDrag);
+      }
+
+      // Eventos de controles
+      fnSelect.addEventListener("change", function () {
+        state.fnId = fnSelect.value;
+        state.x = FUNCTIONS[state.fnId].initialX;
+        renderAll();
+        renderQuiz();
+      });
+
+      xSlider.addEventListener("input", function () {
+        state.x = clampX(parseFloat(xSlider.value));
+        renderAll();
+      });
+
+      btnMinus.addEventListener("click", function () {
+        state.x = clampX(state.x - 0.1);
+        renderAll();
+      });
+
+      btnZero.addEventListener("click", function () {
+        state.x = 0;
+        renderAll();
+      });
+
+      btnPlus.addEventListener("click", function () {
+        state.x = clampX(state.x + 0.1);
+        renderAll();
+      });
+
+      btnResetQuiz.addEventListener("click", function () {
+        state.answers[state.fnId] = {};
+        renderQuiz();
+      });
+
+      attachCanvasScrub(wrapF);
+      attachCanvasScrub(wrapFp);
+
+      window.addEventListener("resize", renderAll);
+
+      // Inicialización
+      state.x = FUNCTIONS[state.fnId].initialX;
+      renderAll();
+      renderQuiz();
+    })();
+  </script>
+</body>
+</html>
